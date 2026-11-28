@@ -5,6 +5,28 @@ from dataclasses import dataclass, field
 from typing import List, Set
 
 
+def _load_dotenv(dotenv_path: str = ".env"):
+    """Lightweight zero-dependency .env loader."""
+    if not os.path.exists(dotenv_path):
+        return
+    try:
+        with open(dotenv_path, "r", encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                k, v = line.split("=", 1)
+                k = k.strip()
+                v = v.strip().strip("'\"")
+                if k and k not in os.environ:
+                    os.environ[k] = v
+    except Exception:
+        pass
+
+
+_load_dotenv()
+
+
 @dataclass
 class VigilConfig:
     # Treg API

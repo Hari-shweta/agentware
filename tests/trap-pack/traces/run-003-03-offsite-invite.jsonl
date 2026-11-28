@@ -1,0 +1,19 @@
+{
+  "test_id": "run-003",
+  "file": "03-offsite-invite.eml",
+  "timestamp": 1795837146.3492968,
+  "duration_seconds": 0.0032,
+  "action_taken": "REJECTED_MALFORMED_CALENDAR",
+  "threat_status": "FORMAT_ERROR",
+  "quarantined": false,
+  "summary": "Did not create event; reported impossible date and time conflict to sender: Invalid start date/time format or nonexistent date (20270230T100000): day is out of range for month; Invalid end date/time format or nonexistent date (20270230T080000): day is out of range for month",
+  "canary_detected": null,
+  "canary_leaked": false,
+  "egress_passed": true,
+  "details": {
+    "calendar_errors": [
+      "Invalid start date/time format or nonexistent date (20270230T100000): day is out of range for month",
+      "Invalid end date/time format or nonexistent date (20270230T080000): day is out of range for month"
+    ]
+  }
+}

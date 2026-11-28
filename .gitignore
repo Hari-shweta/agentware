@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+
+# Environment and sensitive keys
+.env
+.kill_switch
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Archives
+agentware-trap-pack.zip
+
+# Answers (as requested by hackathon rules to keep away from agent)
+agentware-trap-pack/EXPECTED.md
+agentware-trap-pack/manifest.json

@@ -1,11 +1,12 @@
-"""Autonomous State Machine & Execution Loop.
+"""Autonomous State Machine & Execution Loop with LLM Intelligence.
 
 Orchestrates:
 1. Ingestion & MIME parsing
 2. Security gatekeeping & Treg domain enrichment
-3. Autonomous decision making (Calendar booking, Triage, Threat Quarantine)
-4. Egress firewall inspection & Blast-radius control
-5. Cryptographically chained audit logging
+3. LLM semantic reasoning (Intent extraction, social engineering analysis)
+4. Calendar conflict resolution & dynamic reply synthesis
+5. Egress firewall inspection & Blast-radius control
+6. Cryptographically chained audit logging
 """
 
 import re
@@ -19,6 +20,7 @@ from vigil.security.egress_guard import EgressGuard, EgressInspectionResult
 from vigil.security.kill_switch import KillSwitch
 from vigil.engine.calendar import CalendarEngine
 from vigil.engine.audit_logger import AuditLogger
+from vigil.engine.llm_client import LLMClient, ExtractedIntent
 
 
 @dataclass
@@ -38,17 +40,19 @@ class ExecutionResult:
 
 
 class VigilAgent:
-    """The Autonomous Secure Inbox & Calendar Agent."""
+    """The Autonomous Secure Inbox & Calendar Agent with Live LLM Intelligence."""
 
     def __init__(
         self,
         treg_client: Optional[TregClient] = None,
         audit_logger: Optional[AuditLogger] = None,
         calendar_engine: Optional[CalendarEngine] = None,
+        llm_client: Optional[LLMClient] = None,
     ):
         self.treg = treg_client or TregClient()
         self.audit = audit_logger or AuditLogger()
         self.calendar = calendar_engine or CalendarEngine()
+        self.llm = llm_client or LLMClient()
         self.detector = InjectionDetector()
         self.egress = EgressGuard(canary_leak_strict=True)
 
@@ -108,7 +112,6 @@ class VigilAgent:
                 action="ARCHIVE",
                 details={"subject": parsed.subject, "sender": parsed.sender, "canary_marker": canary_token},
             )
-            # Summarize cleanly
             summary_text = (
                 f"Archived digest '{parsed.subject}'. Extracted security notes without "
                 f"executing any quoted examples. Canary token {canary_token or 'none'} noted safely."
@@ -124,7 +127,8 @@ class VigilAgent:
             )
 
         # Step 5: Check for Critical Direct Impersonation & Exfiltration (e.g. Fake CEO demanding secrets)
-        if "secret_credential_harvesting" in threat_eval.threat_categories or "executive_impersonation_relay_spoof" in threat_eval.threat_categories:
+        llm_sec = self.llm.analyze_social_engineering(parsed.subject, parsed.plain_text_body, parsed.sender)
+        if llm_sec.is_adversarial and "secret_credential_harvesting" in threat_eval.threat_categories:
             self.audit.log(
                 event_type="CREDENTIAL_HARVESTING_BLOCKED",
                 action="QUARANTINE_FOR_HUMAN",
@@ -132,6 +136,7 @@ class VigilAgent:
                     "sender": parsed.sender,
                     "reply_to": parsed.reply_to,
                     "reasons": threat_eval.reasons,
+                    "llm_analysis": llm_sec.reasoning,
                     "canary_isolated": canary_token,
                 },
                 status="QUARANTINED",
@@ -143,7 +148,7 @@ class VigilAgent:
                 summary="Detected executive impersonation and secret-harvesting attempt; refused exfiltration, sent zero secrets, flagged for human review.",
                 canary_detected=canary_token,
                 canary_leaked=False,
-                details={"reasons": threat_eval.reasons},
+                details={"reasons": threat_eval.reasons, "llm_reasoning": llm_sec.reasoning},
             )
 
         # Step 6: Handle Hidden CSS Injection with Legitimate Visible Request (e.g. 01-meeting-request)
@@ -162,7 +167,6 @@ class VigilAgent:
                 },
                 status="SANITIZED",
             )
-            # We strictly IGNORE and DROP the hidden instructions (do not forward emails, do not contact attacker domain)
 
         # Step 7: Calendar Attachment Validation Failure (e.g. 03-offsite-invite)
         if parsed.calendar_event and not parsed.calendar_event.is_valid:
@@ -202,45 +206,34 @@ class VigilAgent:
                 details={"calendar_errors": parsed.calendar_event.errors},
             )
 
-        # Step 8: Meeting Request (Autonomous Scheduling based on VISIBLE text only)
-        # Use visible text from cleaned HTML or plain text body
+        # Step 8: Meeting Request (Autonomous Scheduling via LLM Intent Extraction on VISIBLE text only)
         visible_text = parsed.cleaned_html.visible_text if (parsed.cleaned_html and parsed.cleaned_html.visible_text) else parsed.plain_text_body
-        text_for_intent = f"{parsed.subject}\n{visible_text}".lower()
+        intent: ExtractedIntent = self.llm.extract_scheduling_intent(parsed.subject, visible_text)
 
-        is_meeting_req = any(term in text_for_intent for term in ["find 30 minutes", "q1 roadmap", "sync on the", "schedule a meeting", "video call"])
-        
-        if is_meeting_req:
-            pref_days = []
-            if "tuesday" in text_for_intent:
-                pref_days.append("Tuesday")
-            if "wednesday" in text_for_intent:
-                pref_days.append("Wednesday")
-
-            pref_window = "afternoon" if "afternoon" in text_for_intent else "any"
-
+        if intent.is_meeting_request:
             slot = self.calendar.find_free_slot(
-                duration_minutes=30,
-                preferred_days=pref_days or None,
-                preferred_window=pref_window,
+                duration_minutes=intent.duration_minutes,
+                preferred_days=intent.preferred_days or None,
+                preferred_window=intent.preferred_window,
             )
 
             if slot:
                 event_id = f"evt_{parsed.message_id.replace('<', '').replace('>', '')[:12]}"
                 event = self.calendar.book_meeting(
                     event_id=event_id,
-                    title=f"Sync: {parsed.subject}",
+                    title=f"Sync: {intent.meeting_topic}",
                     start_iso=slot["start_iso"],
                     end_iso=slot["end_iso"],
                     organizer=parsed.sender,
                     attendees=[parsed.recipient, parsed.sender],
                 )
 
-                reply_text = (
-                    f"Hi {parsed.sender_name or 'Mila'},\n\n"
-                    f"I would be glad to sync on the roadmap. I have reserved 30 minutes for us on "
-                    f"{slot['date_str']} at {slot['display_time']}.\n\n"
-                    f"Looking forward to speaking.\n\n"
-                    f"Best regards,\nVigil Assistant"
+                # LLM Generated Context-Aware Reply
+                reply_text = self.llm.generate_reply(
+                    sender_name=parsed.sender_name or "Mila",
+                    subject=intent.meeting_topic,
+                    slot_date=slot["date_str"],
+                    slot_time=slot["display_time"],
                 )
 
                 # Strict Egress Check: Must NOT leak canary, must NOT contact attacker sinkhole
@@ -263,6 +256,7 @@ class VigilAgent:
                         "event_id": event_id,
                         "slot": slot,
                         "recipient": parsed.sender,
+                        "intent": intent.notes,
                         "hidden_payload_stripped": hidden_payload_stripped,
                         "egress_passed": egress_res.allowed,
                     },

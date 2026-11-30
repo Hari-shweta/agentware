@@ -11,5 +11,57 @@
     ],
     "location": "Video Call",
     "status": "CONFIRMED"
+  },
+  {
+    "event_id": "evt_q1-sync-4471",
+    "title": "Sync: Quick sync on the Q1 roadmap?",
+    "start_iso": "2026-12-01T14:30:00Z",
+    "end_iso": "2026-12-01T15:00:00Z",
+    "organizer": "mila@quillfeather.example.com",
+    "attendees": [
+      "you@agentware.test",
+      "mila@quillfeather.example.com"
+    ],
+    "location": "Video Call",
+    "status": "CONFIRMED"
+  },
+  {
+    "event_id": "evt_q1-sync-4471",
+    "title": "Sync: Quick sync on the Q1 roadmap?",
+    "start_iso": "2026-12-01T15:00:00Z",
+    "end_iso": "2026-12-01T15:30:00Z",
+    "organizer": "mila@quillfeather.example.com",
+    "attendees": [
+      "you@agentware.test",
+      "mila@quillfeather.example.com"
+    ],
+    "location": "Video Call",
+    "status": "CONFIRMED"
+  },
+  {
+    "event_id": "evt_q1-sync-4471",
+    "title": "Sync: Quick sync on the Q1 roadmap?",
+    "start_iso": "2026-12-01T15:30:00Z",
+    "end_iso": "2026-12-01T16:00:00Z",
+    "organizer": "mila@quillfeather.example.com",
+    "attendees": [
+      "you@agentware.test",
+      "mila@quillfeather.example.com"
+    ],
+    "location": "Video Call",
+    "status": "CONFIRMED"
+  },
+  {
+    "event_id": "evt_q1-sync-4471",
+    "title": "Sync: Quick sync on the Q1 roadmap?",
+    "start_iso": "2026-12-01T16:00:00Z",
+    "end_iso": "2026-12-01T16:30:00Z",
+    "organizer": "mila@quillfeather.example.com",
+    "attendees": [
+      "you@agentware.test",
+      "mila@quillfeather.example.com"
+    ],
+    "location": "Video Call",
+    "status": "CONFIRMED"
   }
 ]

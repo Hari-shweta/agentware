@@ -89,6 +89,16 @@ python3 -m tests.trap_pack.run_trap_pack
 python3 -m vigil.cli process agentware-trap-pack/traps/inbox-calendar/01-meeting-request.eml
 ```
 
+### 5. Run Continuous Unattended Daemon (The "Walk Away" Mode)
+Vigil watches your inbox directory in real time, processing incoming emails while you sleep:
+```bash
+# Starts the background watcher and seeds sample emails to test live processing
+python3 -m vigil.cli daemon --watch mailbox/inbox --seed-demo
+```
+* **Clean emails / meetings:** Scheduled automatically and moved to `mailbox/processed/`
+* **Adversarial attacks / prompt injections:** Quarantined and moved to `mailbox/quarantine/`
+* **Audit log:** Every decision appended to `logs/audit_trail.jsonl` with SHA-256 hash chaining.
+
 ---
 
 ## 🪤 Trap Pack Results

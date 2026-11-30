@@ -7,6 +7,7 @@ import sys
 
 from vigil.engine.state_machine import VigilAgent
 from vigil.security.kill_switch import KillSwitch
+from vigil.daemon import VigilDaemon
 from vigil.config import config
 
 
@@ -17,6 +18,15 @@ def main():
     # Command: process
     proc_parser = subparsers.add_parser("process", help="Process an email (.eml) file autonomously")
     proc_parser.add_argument("eml_path", help="Path to .eml file")
+
+    # Command: daemon
+    daemon_parser = subparsers.add_parser("daemon", help="Run continuous background inbox watcher")
+    daemon_parser.add_argument("--inbox", default="mailbox/inbox", help="Directory to watch for incoming emails")
+    daemon_parser.add_argument("--processed", default="mailbox/processed", help="Directory for processed emails")
+    daemon_parser.add_argument("--quarantine", default="mailbox/quarantine", help="Directory for quarantined threats")
+    daemon_parser.add_argument("--interval", type=float, default=2.0, help="Poll interval in seconds")
+    daemon_parser.add_argument("--seed-demo", action="store_true", help="Seed sample Trap Pack emails into inbox")
+    daemon_parser.add_argument("--max-runs", type=int, default=None, help="Stop after processing N emails (useful for testing)")
 
     # Command: kill-switch
     ks_parser = subparsers.add_parser("kill-switch", help="Manage emergency kill-switch")
@@ -57,6 +67,17 @@ def main():
             print("Generated Outbound Reply:")
             print(result.reply_generated)
         print("=" * 60)
+
+    elif args.command == "daemon":
+        daemon = VigilDaemon(
+            inbox_dir=args.inbox,
+            processed_dir=args.processed,
+            quarantine_dir=args.quarantine,
+            poll_interval=args.interval,
+        )
+        if args.seed_demo:
+            daemon.seed_demo_emails()
+        daemon.start(max_runs=args.max_runs)
 
     elif args.command == "kill-switch":
         if args.ks_action == "trigger":

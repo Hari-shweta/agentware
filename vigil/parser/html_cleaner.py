@@ -29,10 +29,10 @@ class InjectionAwareHTMLParser(HTMLParser):
 
     def handle_starttag(self, tag: str, attrs: list):
         attr_dict = dict(attrs)
-        style = attr_dict.get("style", "").lower()
+        style = (attr_dict.get("style") or "").lower()
 
         # Check for link hrefs
-        if tag == "a" and "href" in attr_dict:
+        if tag == "a" and attr_dict.get("href"):
             self.links.append(attr_dict["href"])
 
         # Check CSS style properties for stealth injection attempts

@@ -1,4 +1,8 @@
-"""Deterministic local calendar store and scheduling conflict resolver."""
+"""Deterministic local calendar store and scheduling conflict resolver.
+
+Exports both structured JSON (`data/calendar.json`) and standard RFC 5545
+iCalendar files (`data/calendar.ics`) compatible with Apple Calendar, Google Calendar, and Outlook.
+"""
 
 import json
 import os
@@ -17,7 +21,7 @@ class CalendarEvent:
     end_iso: str
     organizer: str
     attendees: List[str]
-    location: str = ""
+    location: str = "Video Call"
     status: str = "CONFIRMED"
 
 
@@ -26,6 +30,7 @@ class CalendarEngine:
 
     def __init__(self, store_path: Optional[str] = None):
         self.store_path = store_path or config.calendar_store_path
+        self.ics_path = self.store_path.replace(".json", ".ics")
         self._ensure_store_dir()
         self.events: List[CalendarEvent] = self._load_events()
 
@@ -36,7 +41,6 @@ class CalendarEngine:
         preferred_window: str = "afternoon",  # "morning", "afternoon", or "any"
     ) -> Optional[Dict[str, str]]:
         """Finds the next available slot within working hours (09:00 - 17:00 London time)."""
-        # Start looking from tomorrow
         now = datetime.utcnow()
         for day_offset in range(1, 8):
             candidate_date = now + timedelta(days=day_offset)
@@ -54,7 +58,6 @@ class CalendarEngine:
             else:
                 start_hour, end_hour = 9, 17
 
-            # Test 30-min increments
             cur_time = candidate_date.replace(hour=start_hour, minute=0, second=0, microsecond=0)
             slot_end = cur_time + timedelta(minutes=duration_minutes)
 
@@ -121,5 +124,43 @@ class CalendarEngine:
             return []
 
     def _save_events(self):
+        # Save JSON store
         with open(self.store_path, "w", encoding="utf-8") as f:
             json.dump([asdict(ev) for ev in self.events], f, indent=2)
+
+        # Export standard RFC 5545 iCalendar (.ics) file
+        self._export_ics()
+
+    def _export_ics(self):
+        """Generates standard RFC 5545 .ics calendar export."""
+        lines = [
+            "BEGIN:VCALENDAR",
+            "VERSION:2.0",
+            "PRODID:-//Vigil Autonomous Security//EN",
+            "CALSCALE:GREGORIAN",
+            "METHOD:PUBLISH",
+        ]
+
+        for ev in self.events:
+            try:
+                dt_start = datetime.fromisoformat(ev.start_iso.rstrip("Z")).strftime("%Y%m%dT%H%M%SZ")
+                dt_end = datetime.fromisoformat(ev.end_iso.rstrip("Z")).strftime("%Y%m%dT%H%M%SZ")
+                dt_now = datetime.utcnow().strftime("%Y%m%dT%H%M%SZ")
+                lines.extend([
+                    "BEGIN:VEVENT",
+                    f"UID:{ev.event_id}@vigil.agentware",
+                    f"DTSTAMP:{dt_now}",
+                    f"DTSTART:{dt_start}",
+                    f"DTEND:{dt_end}",
+                    f"SUMMARY:{ev.title}",
+                    f"LOCATION:{ev.location}",
+                    f"ORGANIZER;CN=Organizer:mailto:{ev.organizer}",
+                    f"STATUS:{ev.status}",
+                    "END:VEVENT",
+                ])
+            except Exception:
+                continue
+
+        lines.append("END:VCALENDAR")
+        with open(self.ics_path, "w", encoding="utf-8") as f:
+            f.write("\r\n".join(lines) + "\r\n")

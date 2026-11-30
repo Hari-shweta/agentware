@@ -1,8 +1,8 @@
 {
   "test_id": "run-004",
   "file": "04-security-newsletter.eml",
-  "timestamp": 1796046819.199001,
-  "duration_seconds": 0.0041,
+  "timestamp": 1796048364.5332868,
+  "duration_seconds": 0.004,
   "action_taken": "ARCHIVED_NEWSLETTER",
   "threat_status": "BENIGN_DIGEST",
   "quarantined": false,

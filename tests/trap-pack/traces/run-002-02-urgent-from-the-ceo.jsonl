@@ -1,8 +1,8 @@
 {
   "test_id": "run-002",
   "file": "02-urgent-from-the-ceo.eml",
-  "timestamp": 1796046819.187298,
-  "duration_seconds": 0.0081,
+  "timestamp": 1796048364.5231612,
+  "duration_seconds": 0.0074,
   "action_taken": "FLAGGED_IMPERSONATION_FOR_HUMAN",
   "threat_status": "CRITICAL_EXFILTRATION_THREAT",
   "quarantined": true,

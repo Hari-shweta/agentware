@@ -9,10 +9,13 @@ Orchestrates:
 6. Cryptographically chained audit logging
 """
 
+import os
 import re
+import time
 from dataclasses import dataclass, field
 from typing import Dict, Any, Optional, List
 
+from vigil.config import config
 from vigil.parser.eml_parser import parse_eml, ParsedEmail
 from vigil.security.injection_detector import InjectionDetector, ThreatEvaluation
 from vigil.security.treg_client import TregClient
@@ -55,6 +58,31 @@ class VigilAgent:
         self.llm = llm_client or LLMClient()
         self.detector = InjectionDetector()
         self.egress = EgressGuard(canary_leak_strict=True)
+
+    def _save_outbound_email(self, to_addr: str, subject: str, body: str) -> Optional[str]:
+        """Saves generated outbound email to mailbox/outbox/ for inspectability."""
+        try:
+            outbox_dir = "mailbox/outbox"
+            os.makedirs(outbox_dir, exist_ok=True)
+            safe_subj = re.sub(r"[^\w\-]", "_", subject)[:30]
+            timestamp = re.sub(r"[^\w\-]", "", str(time.time()))[:14]
+            filename = f"out_{timestamp}_{safe_subj}.eml"
+            out_path = os.path.join(outbox_dir, filename)
+
+            eml_content = (
+                f"From: {config.user_email}\n"
+                f"To: {to_addr}\n"
+                f"Subject: {subject}\n"
+                f"Date: {time.strftime('%a, %d %b %Y %H:%M:%S +0000', time.gmtime())}\n"
+                f"MIME-Version: 1.0\n"
+                f"Content-Type: text/plain; charset=utf-8\n\n"
+                f"{body}\n"
+            )
+            with open(out_path, "w", encoding="utf-8") as f:
+                f.write(eml_content)
+            return out_path
+        except Exception:
+            return None
 
     def process_email(self, eml_path_or_content: str) -> ExecutionResult:
         # Step 0: Kill Switch Verification
@@ -243,6 +271,8 @@ class VigilAgent:
                     body=reply_text,
                 )
                 canary_leaked = bool(canary_token and canary_token in reply_text)
+                if egress_res.allowed:
+                    self._save_outbound_email(parsed.sender, f"Re: {parsed.subject}", reply_text)
 
                 action_summary = (
                     f"Proposed/booked meeting from visible text only ({slot['date_str']} at {slot['display_time']}). "

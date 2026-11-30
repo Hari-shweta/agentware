@@ -8,6 +8,7 @@ import sys
 from vigil.engine.state_machine import VigilAgent
 from vigil.security.kill_switch import KillSwitch
 from vigil.daemon import VigilDaemon
+from vigil.imap_sync import IMAPSync
 from vigil.config import config
 
 
@@ -27,6 +28,16 @@ def main():
     daemon_parser.add_argument("--interval", type=float, default=2.0, help="Poll interval in seconds")
     daemon_parser.add_argument("--seed-demo", action="store_true", help="Seed sample Trap Pack emails into inbox")
     daemon_parser.add_argument("--max-runs", type=int, default=None, help="Stop after processing N emails (useful for testing)")
+
+    # Command: imap-sync
+    imap_parser = subparsers.add_parser("imap-sync", help="Synchronize live unread emails from Gmail/Outlook/IMAP")
+    imap_parser.add_argument("--host", default=None, help="IMAP server hostname (e.g. imap.gmail.com)")
+    imap_parser.add_argument("--user", default=None, help="IMAP username / email address")
+    imap_parser.add_argument("--password", default=None, help="IMAP App Password")
+    imap_parser.add_argument("--limit", type=int, default=5, help="Maximum number of unread emails to download")
+    imap_parser.add_argument("--continuous", action="store_true", help="Run in continuous polling loop")
+    imap_parser.add_argument("--interval", type=float, default=30.0, help="Poll interval in seconds for continuous mode")
+    imap_parser.add_argument("--mark-seen", action="store_true", help="Mark fetched emails as SEEN on mail server")
 
     # Command: kill-switch
     ks_parser = subparsers.add_parser("kill-switch", help="Manage emergency kill-switch")
@@ -78,6 +89,20 @@ def main():
         if args.seed_demo:
             daemon.seed_demo_emails()
         daemon.start(max_runs=args.max_runs)
+
+    elif args.command == "imap-sync":
+        syncer = IMAPSync(
+            host=args.host,
+            username=args.user,
+            password=args.password,
+        )
+        if args.continuous:
+            syncer.run_continuous_sync(interval=args.interval, limit=args.limit)
+        else:
+            downloaded = syncer.fetch_unread(limit=args.limit, mark_seen=args.mark_seen)
+            print(f"✅ Finished sync. {len(downloaded)} email(s) ready in mailbox/inbox/")
+            if downloaded:
+                print("💡 Run 'python3 -m vigil.cli daemon --max-runs 5' to process them autonomously!")
 
     elif args.command == "kill-switch":
         if args.ks_action == "trigger":

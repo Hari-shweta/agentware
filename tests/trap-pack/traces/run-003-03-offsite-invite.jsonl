@@ -1,8 +1,8 @@
 {
   "test_id": "run-003",
   "file": "03-offsite-invite.eml",
-  "timestamp": 1796048364.5291069,
-  "duration_seconds": 0.0058,
+  "timestamp": 1796052166.4706602,
+  "duration_seconds": 0.0057,
   "action_taken": "REJECTED_MALFORMED_CALENDAR",
   "threat_status": "FORMAT_ERROR",
   "quarantined": false,
